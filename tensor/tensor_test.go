@@ -2400,8 +2400,6 @@ func TestIsClose(t *testing.T) {
 }
 
 func TestIsClose_specialValues(t *testing.T) {
-	pos, neg, nan := math.Inf(1), math.Inf(-1), math.NaN()
-
 	cases := []struct {
 		name    string
 		x, y    []float32
@@ -2411,45 +2409,45 @@ func TestIsClose_specialValues(t *testing.T) {
 	}{
 		{
 			name:    "sameSign",
-			x:       []float32{pos, neg},
-			y:       []float32{pos, neg},
+			x:       []float32{math.Inf(1), math.Inf(-1)},
+			y:       []float32{math.Inf(1), math.Inf(-1)},
 			want:    []int{1, 1},
 			wantAll: true,
 		},
 		{
 			name:    "oppositeSigns",
-			x:       []float32{pos, neg},
-			y:       []float32{neg, pos},
+			x:       []float32{math.Inf(1), math.Inf(-1)},
+			y:       []float32{math.Inf(-1), math.Inf(1)},
 			want:    []int{0, 0},
 			wantAll: false,
 		},
 		{
 			name:    "finiteAndInfinite",
-			x:       []float32{pos, neg, 1, -1},
-			y:       []float32{1, -1, pos, neg},
+			x:       []float32{math.Inf(1), math.Inf(-1), 1, -1},
+			y:       []float32{1, -1, math.Inf(1), math.Inf(-1)},
 			want:    []int{0, 0, 0, 0},
 			wantAll: false,
 		},
 		{
 			name:    "zeroTolerance",
-			x:       []float32{pos, neg, 1},
-			y:       []float32{pos, neg, 1},
+			x:       []float32{math.Inf(1), math.Inf(-1), 1},
+			y:       []float32{math.Inf(1), math.Inf(-1), 1},
 			tol:     []float32{0},
 			want:    []int{1, 1, 1},
 			wantAll: true,
 		},
 		{
 			name:    "customTolerance",
-			x:       []float32{pos, neg, 1, 1},
-			y:       []float32{pos, 0, 1.01, 1.5},
+			x:       []float32{math.Inf(1), math.Inf(-1), 1, 1},
+			y:       []float32{math.Inf(1), 0, 1.01, 1.5},
 			tol:     []float32{0.01, 0.01},
 			want:    []int{1, 0, 1, 0},
 			wantAll: false,
 		},
 		{
 			name:    "nan",
-			x:       []float32{nan, nan, neg, 1},
-			y:       []float32{nan, pos, nan, nan},
+			x:       []float32{math.NaN(), math.NaN(), math.Inf(-1), 1},
+			y:       []float32{math.NaN(), math.Inf(1), math.NaN(), math.NaN()},
 			want:    []int{0, 0, 0, 0},
 			wantAll: false,
 		},
