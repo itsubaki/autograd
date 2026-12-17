@@ -2,6 +2,7 @@ package tensor_test
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/itsubaki/autograd/math"
@@ -1255,6 +1256,18 @@ func ExampleIsClose() {
 	// true
 }
 
+func ExampleIsClose_infinity() {
+	x := tensor.New([]int{3}, []float32{math.Inf(1), math.Inf(-1), 1})
+	y := tensor.New([]int{3}, []float32{math.Inf(1), math.Inf(1), math.Inf(1)})
+
+	fmt.Println(tensor.IsClose(x, y).Data)
+	fmt.Println(tensor.IsCloseAll(x, y))
+
+	// Output:
+	// [1 0 0]
+	// false
+}
+
 func ExampleIsContiguous() {
 	v := tensor.New([]int{2, 3}, []int{
 		1, 2, 3,
@@ -2382,6 +2395,76 @@ func TestIsClose(t *testing.T) {
 		got := tensor.IsClose(c.v, c.w)
 		if !tensor.EqualAll(got, c.want) {
 			t.Errorf("got=%v, want=%v", got.Data, c.want.Data)
+		}
+	}
+}
+
+func TestIsClose_specialValues(t *testing.T) {
+	pos, neg, nan := math.Inf(1), math.Inf(-1), math.NaN()
+
+	cases := []struct {
+		name    string
+		x, y    []float32
+		tol     []float32
+		want    []int
+		wantAll bool
+	}{
+		{
+			name:    "sameSign",
+			x:       []float32{pos, neg},
+			y:       []float32{pos, neg},
+			want:    []int{1, 1},
+			wantAll: true,
+		},
+		{
+			name:    "oppositeSigns",
+			x:       []float32{pos, neg},
+			y:       []float32{neg, pos},
+			want:    []int{0, 0},
+			wantAll: false,
+		},
+		{
+			name:    "finiteAndInfinite",
+			x:       []float32{pos, neg, 1, -1},
+			y:       []float32{1, -1, pos, neg},
+			want:    []int{0, 0, 0, 0},
+			wantAll: false,
+		},
+		{
+			name:    "zeroTolerance",
+			x:       []float32{pos, neg, 1},
+			y:       []float32{pos, neg, 1},
+			tol:     []float32{0},
+			want:    []int{1, 1, 1},
+			wantAll: true,
+		},
+		{
+			name:    "customTolerance",
+			x:       []float32{pos, neg, 1, 1},
+			y:       []float32{pos, 0, 1.01, 1.5},
+			tol:     []float32{0.01, 0.01},
+			want:    []int{1, 0, 1, 0},
+			wantAll: false,
+		},
+		{
+			name:    "nan",
+			x:       []float32{nan, nan, neg, 1},
+			y:       []float32{nan, pos, nan, nan},
+			want:    []int{0, 0, 0, 0},
+			wantAll: false,
+		},
+	}
+
+	for _, c := range cases {
+		x := tensor.New([]int{len(c.x)}, c.x)
+		y := tensor.New([]int{len(c.y)}, c.y)
+
+		if got := tensor.IsClose(x, y, c.tol...); !slices.Equal(got.Data, c.want) {
+			t.Errorf("%s: IsClose = %v, want %v", c.name, got.Data, c.want)
+		}
+
+		if got := tensor.IsCloseAll(x, y, c.tol...); got != c.wantAll {
+			t.Errorf("%s: IsCloseAll = %v, want %v", c.name, got, c.wantAll)
 		}
 	}
 }

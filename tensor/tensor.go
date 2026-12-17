@@ -1568,6 +1568,11 @@ func adjAxes(ndim int, axes ...int) ([]int, map[int]bool, error) {
 
 // isClose returns true if a and b are close enough.
 func isClose(a, b float32, tol ...float32) bool {
+	// An infinity is close only to an infinity of the same sign.
+	if math.Abs(a) == math.Inf(1) || math.Abs(b) == math.Inf(1) {
+		return a == b
+	}
+
 	atol, rtol := func() (float32, float32) {
 		if len(tol) == 0 {
 			return 1e-8, 1e-5
